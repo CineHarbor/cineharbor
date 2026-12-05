@@ -36,6 +36,7 @@ next-env.d.ts
 .history/
 /tmp/
 .codegraph/
+.runtime/
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
