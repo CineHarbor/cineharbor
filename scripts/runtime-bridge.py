@@ -170,6 +170,46 @@ def resolve_target_commands(workspace_root: Path, target: str) -> List[Tuple[str
         "sync-desktop": [
             ("desktop:sync-sidecar-release", desktop_dir, ["node", "scripts/sync-desktop-sidecar.mjs", "--release"]),
         ],
+        "publish": [
+            (
+                "web:commit-cleanup",
+                web_dir,
+                [
+                    "sh",
+                    "-c",
+                    'git add src/app/api/image-proxy src/app/api/proxy && '
+                    '(git diff --cached --quiet || git commit -m "fix(web): 清理零调用旧媒体代理并加固图片代理防内网探测")',
+                ],
+            ),
+            (
+                "root:commit-bridge",
+                workspace_root / "cineharbor",
+                [
+                    "sh",
+                    "-c",
+                    'git add scripts/runtime-bridge.py && '
+                    '(git diff --cached --quiet || git commit -m "feat(scripts): 桥接脚本支持网页端自动装依赖、正式版同步与推送")',
+                ],
+            ),
+            ("worker:push", worker_dir, ["git", "push", "origin", "main"]),
+            ("core:push", core_dir, ["git", "push", "origin", "main"]),
+            ("web:push", web_dir, ["git", "push", "origin", "main"]),
+            ("root:push", workspace_root / "cineharbor", ["git", "push", "origin", "main"]),
+        ],
+        "push": [
+            (
+                "all:push-ahead",
+                workspace_root,
+                [
+                    "sh",
+                    "-c",
+                    'for d in cineharbor-worker cineharbor-core cineharbor-web cineharbor cineharbor-addon-sdk cineharbor-desktop cineharbor-download-site; do '
+                    'if [ -n "$(git -C "$d" log --branches --not --remotes --oneline 2>/dev/null)" ]; then '
+                    'echo "Pushing $d..."; git -C "$d" push origin main || exit 1; '
+                    'fi; done',
+                ],
+            ),
+        ],
     }
 
     if target == "all":
