@@ -61,3 +61,7 @@ Desktop PR #5 passed all real installed CI and merged to `a1a23017`. Exact main 
 ## 2026-10-21 reconciled playback/installer checkpoint
 
 Web PR #6 catalog-only preview hydration and 4 tests were merged to exact main 843f2d1f after all functional PR CI passed 39563268674; first fresh main CI 39564179775 running. Desktop a1a23017 passed its two actual native-installed matrices 39394712495 and 39396757969, but it pins predecessor Web. Desktop PR #6 head 5d77b0f3 now repins Web 843f2d1f and is in native CI 39564339126; final integration remains PENDING. Full Web dependency audit still has unpatched braces high in Next-PWA build tree; manual playback and production acceptance not certified. See `.agnir/evidence/2026-10-21-hydration-and-installer-checkpoint.md`. RELEASE_READY=false and no public release.
+
+## 2026-12-07 local runtime-bridge and maintenance reconciliation
+
+Added repo-local `scripts/runtime-bridge.py` (with unit tests in `scripts/test_runtime_bridge.py` and `.runtime/` ignored) for sandboxed local build/test/sync orchestration. Reconciled local workspace against remote `main`: `cineharbor-worker` aligned to `bb26dff` (already hardened remotely), `cineharbor-core` pushed `1ad7e7d` (local-service built-in addon cleanup and config response mojibake fix, locally verified), and `cineharbor-web` pushed `9304b9f` (retired zero-caller `m3u8-filter`/`m3u8-asset` routes and added SSRF guards to `image-proxy`). Hosted CI verification on the new heads remains required; `RELEASE_READY=false; PUBLIC_RELEASE_EXECUTED=false`.
