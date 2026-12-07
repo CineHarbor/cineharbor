@@ -274,6 +274,50 @@ def resolve_target_commands(workspace_root: Path, target: str) -> List[Tuple[str
                 ],
             ),
         ],
+        "sync-remaining": [
+            (
+                "remaining:sync-main",
+                workspace_root,
+                [
+                    "sh",
+                    "-c",
+                    'for d in cineharbor-addon-sdk cineharbor-desktop cineharbor-download-site; do '
+                    'echo "=== Sync $d ==="; '
+                    'git -C "$d" fetch origin main || exit 1; '
+                    'git -C "$d" pull --rebase --autostash origin main || exit 1; '
+                    'echo "$d -> $(git -C "$d" rev-parse --short HEAD)"; '
+                    'done',
+                ],
+            ),
+        ],
+        "gh-runs": [
+            (
+                "github:runs",
+                workspace_root,
+                [
+                    "sh",
+                    "-c",
+                    'for r in cineharbor-web cineharbor-desktop cineharbor-core; do '
+                    'echo "=== $r ==="; '
+                    'gh run list -R "CineHarbor/$r" -L 5 2>&1 || true; '
+                    'done',
+                ],
+            ),
+        ],
+        "gh-web-fail": [
+            (
+                "github:web-failed-log",
+                workspace_root,
+                [
+                    "sh",
+                    "-c",
+                    'gh run view 47791565196 -R CineHarbor/cineharbor-web --log-failed 2>&1 | tail -n 80',
+                ],
+            ),
+        ],
+        "web-build": [
+            ("web:build", web_dir, ["pnpm", "build"]),
+        ],
     }
 
     if target == "all":
