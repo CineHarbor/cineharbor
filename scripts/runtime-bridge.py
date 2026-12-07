@@ -196,6 +196,42 @@ def resolve_target_commands(workspace_root: Path, target: str) -> List[Tuple[str
             ("web:push", web_dir, ["git", "push", "origin", "main"]),
             ("root:push", workspace_root / "cineharbor", ["git", "push", "origin", "main"]),
         ],
+        "sync-push": [
+            (
+                "root:commit-bridge",
+                workspace_root / "cineharbor",
+                [
+                    "sh",
+                    "-c",
+                    'git add scripts/runtime-bridge.py && '
+                    '(git diff --cached --quiet || git commit -m "feat(scripts): 桥接脚本新增安全拉取变基并推送流程")',
+                ],
+            ),
+            (
+                "all:sync-and-push",
+                workspace_root,
+                [
+                    "sh",
+                    "-c",
+                    'for d in cineharbor-worker cineharbor-core cineharbor-web cineharbor; do '
+                    'echo "=== Sync & Push $d ==="; '
+                    'git -C "$d" fetch origin main || exit 1; '
+                    'behind=$(git -C "$d" rev-list --count HEAD..origin/main); '
+                    'if [ "$behind" -gt 0 ]; then '
+                    '  echo "$d is behind by $behind commit(s), rebasing with autostash..."; '
+                    '  if ! git -C "$d" pull --rebase --autostash origin main; then '
+                    '    echo "CONFLICT in $d! Remote commits:"; '
+                    '    git -C "$d" log --oneline HEAD..origin/main; '
+                    '    git -C "$d" rebase --abort 2>/dev/null || true; '
+                    '    exit 1; '
+                    '  fi; '
+                    'fi; '
+                    'git -C "$d" push origin main || exit 1; '
+                    'echo "$d pushed successfully"; '
+                    'done',
+                ],
+            ),
+        ],
         "push": [
             (
                 "all:push-ahead",
