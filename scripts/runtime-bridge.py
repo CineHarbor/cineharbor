@@ -64,6 +64,7 @@ def build_enriched_env(base_env: Optional[Dict[str, str]] = None) -> Dict[str, s
         if entry and entry not in merged:
             merged.append(entry)
     env["PATH"] = os.pathsep.join(merged)
+    env.setdefault("COREPACK_ENABLE_DOWNLOAD_PROMPT", "0")
     return env
 
 
@@ -232,6 +233,33 @@ def resolve_target_commands(workspace_root: Path, target: str) -> List[Tuple[str
                 ],
             ),
         ],
+        "web-audit": [
+            (
+                "web:audit-both",
+                web_dir,
+                [
+                    "sh",
+                    "-c",
+                    'pnpm audit --prod --json --audit-level high > /tmp/ch-web-audit-prod.json 2>/tmp/ch-web-audit-prod.err; rc_prod=$?; '
+                    'pnpm audit --json --audit-level high > /tmp/ch-web-audit.json 2>/tmp/ch-web-audit.err; rc_all=$?; '
+                    'python3 -c "import json; '
+                    'jp=json.load(open(\'/tmp/ch-web-audit-prod.json\')); '
+                    'ja=json.load(open(\'/tmp/ch-web-audit.json\')); '
+                    'print(\'PROD rc=\' + str(' + '$rc_prod' + '), \'COUNTS:\', jp.get(\'metadata\', {}).get(\'vulnerabilities\')); '
+                    'print(\'ALL  rc=\' + str(' + '$rc_all' + '), \'COUNTS:\', ja.get(\'metadata\', {}).get(\'vulnerabilities\')); '
+                    '[print(\'ALL HIGH/CRIT:\', a.get(\'severity\'), a.get(\'module_name\'), a.get(\'github_advisory_id\'), \'patched:\', a.get(\'patched_versions\')) '
+                    'for a in (ja.get(\'advisories\') or {}).values() if a.get(\'severity\') in (\'high\', \'critical\')]"; '
+                    'echo "rc_prod=$rc_prod rc_all=$rc_all"; '
+                    'test "$rc_prod" -eq 0 && test "$rc_all" -eq 0',
+                ],
+            ),
+        ],
+        "web-lock": [
+            ("web:reinstall", web_dir, ["pnpm", "install", "--no-frozen-lockfile"]),
+            ("web:typecheck", web_dir, ["pnpm", "typecheck"]),
+            ("web:lint", web_dir, ["pnpm", "lint", "--max-warnings", "0"]),
+            ("web:test", web_dir, ["pnpm", "test", "--runInBand"]),
+        ],
         "push": [
             (
                 "all:push-ahead",
@@ -289,6 +317,7 @@ class RuntimeBridge:
                 argv,
                 cwd=str(cwd),
                 env=env,
+                stdin=subprocess.DEVNULL,
                 capture_output=True,
                 text=True,
                 timeout=600,
@@ -354,6 +383,7 @@ class RuntimeBridge:
 
         do_build = bool(req.get("build", True))
         do_restart = bool(req.get("restart", False))
+        do_self_reload = bool(req.get("self_reload", False))
         target = str(req.get("target", "all")).strip() or "all"
         reason = str(req.get("reason", "")).strip() or "manual-reload"
         previous_version = get_workspace_version(self.workspace_root)
@@ -409,6 +439,9 @@ class RuntimeBridge:
             self.log("build succeeded; exiting cleanly for supervisor restart")
             self.should_exit = True
         self.write_status()
+        if ok and do_self_reload:
+            self.log("self-reloading runtime-bridge in place")
+            os.execv(sys.executable, [sys.executable, str(Path(__file__).resolve())])
         return result
 
     def serve_forever(self) -> int:
