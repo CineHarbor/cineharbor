@@ -306,12 +306,30 @@ def resolve_target_commands(workspace_root: Path, target: str) -> List[Tuple[str
         ],
         "gh-web-fail": [
             (
-                "github:web-failed-log",
+                "github:desktop-run-view",
                 workspace_root,
                 [
                     "sh",
                     "-c",
-                    'gh run view 47791565196 -R CineHarbor/cineharbor-web --log-failed 2>&1 | tail -n 80',
+                    'gh run view 47806563332 -R CineHarbor/cineharbor-desktop 2>&1 | head -n 25; '
+                    'echo "=== ERROR LINES ==="; '
+                    'gh run view 47806563332 -R CineHarbor/cineharbor-desktop --log-failed 2>&1 | grep -iE "error|failed|exit code|timed out|hdiutil|dmg" | tail -n 25',
+                ],
+            ),
+        ],
+        "gh-desktop-dispatch": [
+            (
+                "github:desktop-dispatch",
+                workspace_root,
+                [
+                    "gh",
+                    "workflow",
+                    "run",
+                    "ci.yml",
+                    "-R",
+                    "CineHarbor/cineharbor-desktop",
+                    "--ref",
+                    "main",
                 ],
             ),
         ],
